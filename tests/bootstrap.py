@@ -10,6 +10,13 @@ try:
 except ImportError:
     TYPESAFE_AVAILABLE = False
 
+try:
+    import parlant
+
+    PARLANT_AVAILABLE = True
+except ImportError:
+    PARLANT_AVAILABLE = False
+
 
 def bootstrap():
     load_dotenv()
@@ -39,3 +46,6 @@ def bootstrap():
             base_url=None,  # Use default API endpoint
         )
         di["decision_client"] = test_client
+
+    # Export parlant availability for test modules
+    di["parlant_available"] = PARLANT_AVAILABLE
