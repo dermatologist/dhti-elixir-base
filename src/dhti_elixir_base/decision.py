@@ -66,7 +66,7 @@ from typesafe_sdk import AsyncTypeSafeClient, Choice, Noul, Score, TypeSafeClien
 ClientType = Union[TypeSafeClient, AsyncTypeSafeClient]
 
 try:
-    from dhti_elixir_base.chain import BaseChain
+    from .chain import BaseChain
 except Exception:
 
     class BaseChain:
@@ -75,7 +75,7 @@ except Exception:
 
 
 try:
-    from dhti_elixir_base.mydi import get_di
+    from .mydi import get_di
 except Exception:
 
     def get_di(mydi=None, default=None):
