@@ -31,6 +31,7 @@ dependencies = [
   "mcp",
   "fastapi",
   "pdfminer.six",
+  "typesafe-sdk>=0.7.5",
 ]
 description = "DHTI Elixir Base"
 dynamic = ["version"]
