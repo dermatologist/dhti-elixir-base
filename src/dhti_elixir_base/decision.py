@@ -32,30 +32,52 @@ Supported rich definitions:
 
 Usage:
 
-    # Option 1: Direct client injection (recommended)
+    # Option 1: Async client with ainvoke() (recommended)
     from typesafe_sdk import AsyncTypeSafeClient
     from dhti_elixir_base.decision import BaseDecision
+    import asyncio
 
-    client = AsyncTypeSafeClient(model="gpt-4o", api_key="...")
+    async def main():
+        client = AsyncTypeSafeClient(model="gpt-4o", api_key="...")
+        decision = BaseDecision(client=client)
+
+        result = await decision.ainvoke(
+            state=state,
+            decisions={
+                "interrupt": "yes/no",
+                "risk": [],
+                "specialty": [
+                    "cardiology",
+                    "oncology"
+                ]
+            }
+        )
+
+    asyncio.run(main())
+
+    # Option 2: Sync client with invoke()
+    from typesafe_sdk import TypeSafeClient
+    from dhti_elixir_base.decision import BaseDecision
+
+    client = TypeSafeClient(model="gpt-4o", api_key="...")
     decision = BaseDecision(client=client)
 
-    result = await decision.invoke(
+    result = decision.invoke(
         state=state,
         decisions={
             "interrupt": "yes/no",
             "risk": [],
-            "specialty": [
-                "cardiology",
-                "oncology"
-            ]
+            "specialty": ["cardiology", "oncology"]
         }
     )
 
-    # Option 2: Dependency injection
+    # Option 3: Dependency injection
     from kink import di
 
     di["decision_client"] = AsyncTypeSafeClient(model="gpt-4o", api_key="...")
     decision = BaseDecision()  # Client comes from DI
+    # Use await decision.ainvoke(...) for async client
+    # Use decision.invoke(...) for sync client
 """
 
 from __future__ import annotations
@@ -139,17 +161,16 @@ class BaseDecision(BaseChain):
                 "Provide client=AsyncTypeSafeClient(...) or configure DI with decision_client."
             )
 
-    async def invoke(
+    def invoke(
         self,
         state: Dict[str, Any],
         decisions: Dict[str, Any],
         **kwargs,
     ) -> Dict[str, Any]:
         """
-        Invoke the decision engine.
+        Synchronously invoke the decision engine.
 
-        For async clients, this method awaits the response.
-        For sync clients, this method runs in a thread executor.
+        Requires a sync TypeSafeClient. For async clients, use ainvoke().
 
         Args:
             state: Context/state information for the decision.
@@ -158,7 +179,16 @@ class BaseDecision(BaseChain):
 
         Returns:
             Dictionary of decision results.
+
+        Raises:
+            ValueError: If an async client is provided.
         """
+        if self._is_async:
+            raise ValueError(
+                "Cannot use sync invoke() with async client. "
+                "Use ainvoke() with async clients or provide a sync TypeSafeClient."
+            )
+
         # Normalize decisions
         normalized = {
             name: self._normalize_definition(definition)
@@ -171,26 +201,12 @@ class BaseDecision(BaseChain):
             for name, definition in normalized.items()
         }
 
-        # Call client based on type
-        if self._is_async:
-            response = await self.client.system_one(
-                state=state,
-                questions=questions,
-                **kwargs,
-            )
-        else:
-            # Sync client: run in executor
-            import asyncio
-
-            loop = asyncio.get_event_loop()
-            response = await loop.run_in_executor(
-                None,
-                lambda: self.client.system_one(
-                    state=state,
-                    questions=questions,
-                    **kwargs,
-                ),
-            )
+        # Call sync client directly
+        response = self.client.system_one(
+            state=state,
+            questions=questions,
+            **kwargs,
+        )
 
         return self._normalize_response(response)
 
@@ -203,7 +219,7 @@ class BaseDecision(BaseChain):
         """
         Asynchronously invoke the decision engine.
 
-        Alias for invoke() for consistency with LangChain patterns.
+        Requires an async AsyncTypeSafeClient. For sync clients, use invoke().
 
         Args:
             state: Context/state information for the decision.
@@ -212,12 +228,36 @@ class BaseDecision(BaseChain):
 
         Returns:
             Dictionary of decision results.
+
+        Raises:
+            ValueError: If a sync client is provided.
         """
-        return await self.invoke(
+        if not self._is_async:
+            raise ValueError(
+                "Cannot use async ainvoke() with sync client. "
+                "Use invoke() with sync clients or provide an async AsyncTypeSafeClient."
+            )
+
+        # Normalize decisions
+        normalized = {
+            name: self._normalize_definition(definition)
+            for name, definition in decisions.items()
+        }
+
+        # Build questions
+        questions = {
+            name: self._build_question(definition)
+            for name, definition in normalized.items()
+        }
+
+        # Call async client
+        response = await self.client.system_one(
             state=state,
-            decisions=decisions,
+            questions=questions,
             **kwargs,
         )
+
+        return self._normalize_response(response)
 
     def _normalize_definition(
         self,

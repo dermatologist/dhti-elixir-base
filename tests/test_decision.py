@@ -90,6 +90,60 @@ def mock_async_client():
     return client
 
 
+@pytest.fixture
+def mock_sync_client():
+    """Create a mock sync client for testing sync invoke without API calls."""
+    from unittest.mock import MagicMock
+
+    from typesafe_sdk import Noul, TypeSafeClient
+
+    # Create a mock that passes isinstance check for TypeSafeClient
+    client = MagicMock(spec=TypeSafeClient)
+
+    def mock_system_one(*args, **kwargs):
+        questions = kwargs.get("questions", {})
+
+        # Create mock answer objects with minimal required fields
+        class MockNoulAnswer:
+            noul = True
+            confidence = 0.9
+
+        class MockChoiceAnswer:
+            choice = "default"
+            confidence = 0.9
+
+        class MockScoreAnswer:
+            score = 5
+            confidence = 0.9
+
+        nouls = {}
+        choices = {}
+        scores = {}
+
+        for name, question in questions.items():
+            # Check if it's a Noul instance
+            if isinstance(question, Noul):
+                nouls[name] = MockNoulAnswer()
+            elif hasattr(question, "criteria"):
+                criteria = question.criteria
+                if isinstance(criteria, dict):
+                    # Choice
+                    choices[name] = MockChoiceAnswer()
+                else:
+                    # Score (criteria is a list)
+                    scores[name] = MockScoreAnswer()
+
+        # Create a mock response object
+        response = MagicMock()
+        response.nouls = nouls
+        response.choices = choices
+        response.scores = scores
+        return response
+
+    client.system_one = mock_system_one
+    return client
+
+
 # ============================================================================
 # CONSTRUCTION
 # ============================================================================
@@ -291,14 +345,14 @@ def test_rich_choice_passthrough(
 
 
 @pytest.mark.asyncio
-async def test_invoke_simple(
+async def test_ainvoke_simple(
     mock_async_client,
     sample_state,
 ):
-    """Test simple invocation with a boolean decision."""
+    """Test simple async invocation with a boolean decision."""
     decision = BaseDecision(client=mock_async_client)
 
-    result = await decision.invoke(
+    result = await decision.ainvoke(
         state=sample_state,
         decisions={
             "interrupt": "yes/no",
@@ -311,14 +365,14 @@ async def test_invoke_simple(
 
 
 @pytest.mark.asyncio
-async def test_invoke_multiple(
+async def test_ainvoke_multiple(
     mock_async_client,
     sample_state,
 ):
-    """Test invocation with multiple decision types."""
+    """Test async invocation with multiple decision types."""
     decision = BaseDecision(client=mock_async_client)
 
-    result = await decision.invoke(
+    result = await decision.ainvoke(
         state=sample_state,
         decisions={
             "interrupt": "yes/no",
@@ -337,16 +391,16 @@ async def test_invoke_multiple(
 
 
 @pytest.mark.asyncio
-async def test_state_passed_correctly(
+async def test_ainvoke_state_passed_correctly(
     async_client,
     sample_state,
 ):
-    """Test that state is passed to the client."""
+    """Test that state is passed to the client in async invocation."""
     decision = BaseDecision(client=async_client)
 
     # Just verify it doesn't error - actual API call would need real key
     try:
-        await decision.invoke(
+        await decision.ainvoke(
             state=sample_state,
             decisions={
                 "interrupt": "yes/no",
@@ -358,11 +412,11 @@ async def test_state_passed_correctly(
 
 
 @pytest.mark.asyncio
-async def test_decisions_normalized_correctly(
+async def test_ainvoke_decisions_normalized_correctly(
     async_client,
     sample_state,
 ):
-    """Test that decisions are normalized before being passed."""
+    """Test that decisions are normalized before being passed in async invocation."""
     decision = BaseDecision(client=async_client)
 
     # Verify normalization happens
@@ -377,24 +431,59 @@ async def test_decisions_normalized_correctly(
 
 
 # ============================================================================
-# ASYNC ALIAS
+# SYNC INVOCATION
 # ============================================================================
 
 
-@pytest.mark.asyncio
-async def test_ainvoke(
-    mock_async_client,
+def test_invoke_sync_client(
+    mock_sync_client,
     sample_state,
 ):
-    """Test that ainvoke is an alias for invoke."""
-    decision = BaseDecision(client=mock_async_client)
+    """Test sync invocation with sync client."""
+    decision = BaseDecision(client=mock_sync_client)
 
-    result = await decision.ainvoke(
+    result = decision.invoke(
         state=sample_state,
-        decisions={"interrupt": "yes/no"},
+        decisions={
+            "interrupt": "yes/no",
+        },
     )
 
     assert "interrupt" in result
+    assert result["interrupt"]["type"] == "noul"
+
+
+def test_invoke_rejects_async_client():
+    """Test that sync invoke() rejects async clients."""
+    from typesafe_sdk import AsyncTypeSafeClient
+
+    async_client = AsyncTypeSafeClient(model="gpt-4o-mini", api_key="test-key")
+    decision = BaseDecision(client=async_client)
+
+    with pytest.raises(
+        ValueError, match="Cannot use sync invoke\(\) with async client"
+    ):
+        decision.invoke(
+            state={"test": "data"},
+            decisions={"interrupt": "yes/no"},
+        )
+
+
+@pytest.mark.asyncio
+async def test_ainvoke_rejects_sync_client():
+    """Test that async ainvoke() rejects sync clients."""
+    from typesafe_sdk import TypeSafeClient
+
+    sync_client = TypeSafeClient(model="gpt-4o-mini", api_key="test-key")
+    decision = BaseDecision(client=sync_client)
+
+    with pytest.raises(
+        ValueError, match="Cannot use async ainvoke\(\) with sync client"
+    ):
+        await decision.ainvoke(
+            state={"test": "data"},
+            decisions={"interrupt": "yes/no"},
+        )
 
 
 # ============================================================================
@@ -403,14 +492,14 @@ async def test_ainvoke(
 
 
 @pytest.mark.asyncio
-async def test_mixed_syntax(
+async def test_ainvoke_mixed_syntax(
     mock_async_client,
     sample_state,
 ):
-    """Test invocation with mixed decision syntax."""
+    """Test async invocation with mixed decision syntax."""
     decision = BaseDecision(client=mock_async_client)
 
-    result = await decision.invoke(
+    result = await decision.ainvoke(
         state=sample_state,
         decisions={
             "alert": "yes/no",
@@ -442,11 +531,11 @@ async def test_mixed_syntax(
 
 
 @pytest.mark.asyncio
-async def test_many_decisions(
+async def test_ainvoke_many_decisions(
     mock_async_client,
     sample_state,
 ):
-    """Test invocation with many decisions."""
+    """Test async invocation with many decisions."""
     decision = BaseDecision(client=mock_async_client)
     payload = {}
 
@@ -457,7 +546,7 @@ async def test_many_decisions(
             "c",
         ]
 
-    result = await decision.invoke(
+    result = await decision.ainvoke(
         state=sample_state,
         decisions=payload,
     )
