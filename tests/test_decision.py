@@ -83,9 +83,27 @@ def test_construction_with_model(
 
 
 def test_requires_model_when_no_di():
+    from kink import di
 
-    with pytest.raises(ValueError):
-        BaseDecision(model=None)
+    # Temporarily remove decision_model from DI
+    original_model = di["decision_model"] if "decision_model" in di else None
+    original_client = di["decision_client"] if "decision_client" in di else None
+
+    try:
+        # Clear DI entries
+        if "decision_model" in di:
+            del di["decision_model"]
+        if "decision_client" in di:
+            del di["decision_client"]
+
+        with pytest.raises(ValueError):
+            BaseDecision(model=None)
+    finally:
+        # Restore DI entries
+        if original_model is not None:
+            di["decision_model"] = original_model
+        if original_client is not None:
+            di["decision_client"] = original_client
 
 
 def test_typesafe_model_is_valid():
@@ -94,6 +112,79 @@ def test_typesafe_model_is_valid():
         TypeSafeDecisionModel,
         BaseDecisionModel,
     )
+
+
+# ============================================================================
+# CLIENT INJECTION TESTS
+# ============================================================================
+
+
+def test_construction_with_async_client():
+    """Test construction with AsyncTypeSafeClient."""
+    from typesafe_sdk import AsyncTypeSafeClient
+
+    client = AsyncTypeSafeClient(model="gpt-4o-mini", api_key="test-key")
+    decision = BaseDecision(client=client)
+
+    assert decision.client is client
+    assert decision._is_async is True
+    assert decision._legacy_model is None
+
+
+def test_construction_with_sync_client():
+    """Test construction with TypeSafeClient (sync)."""
+    from typesafe_sdk import TypeSafeClient
+
+    client = TypeSafeClient(model="gpt-4o-mini", api_key="test-key")
+    decision = BaseDecision(client=client)
+
+    assert decision.client is client
+    assert decision._is_async is False
+    assert decision._legacy_model is None
+
+
+def test_construction_with_client_and_model():
+    """Test construction with client and model name."""
+    from typesafe_sdk import AsyncTypeSafeClient
+
+    client = AsyncTypeSafeClient(api_key="test-key")
+    decision = BaseDecision(client=client, model="gpt-4o")
+
+    assert decision.client is client
+    assert decision.model_name == "gpt-4o"
+    assert decision._is_async is True
+
+
+def test_construction_from_di_client():
+    """Test construction with client from DI."""
+    from kink import di
+    from typesafe_sdk import AsyncTypeSafeClient
+
+    test_client = AsyncTypeSafeClient(model="gpt-4o-mini", api_key="test-key")
+    di["decision_client"] = test_client
+
+    try:
+        decision = BaseDecision()
+        assert decision.client is test_client
+        assert decision._is_async is True
+    finally:
+        if "decision_client" in di:
+            del di["decision_client"]
+
+
+def test_construction_from_di_model_name():
+    """Test construction with model name from DI."""
+    from kink import di
+
+    di["decision_model"] = "gpt-4o-mini"
+
+    try:
+        # Should use legacy model path when only model name is in DI
+        decision = BaseDecision()
+        assert decision._legacy_model == "gpt-4o-mini"
+    finally:
+        if "decision_model" in di:
+            del di["decision_model"]
 
 
 # ============================================================================

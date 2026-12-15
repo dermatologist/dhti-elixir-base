@@ -3,6 +3,13 @@ from kink import di
 from langchain_core.language_models.fake import FakeListLLM
 from langchain_core.prompts import PromptTemplate
 
+try:
+    from typesafe_sdk import AsyncTypeSafeClient
+
+    TYPESAFE_AVAILABLE = True
+except ImportError:
+    TYPESAFE_AVAILABLE = False
+
 
 def bootstrap():
     load_dotenv()
@@ -21,3 +28,9 @@ def bootstrap():
                 " prefix your response with FINAL ANSWER so the team knows to stop."
     """
     di["suffix"] = "FINAL ANSWER"
+
+    # Register TypeSafe client for decision module
+    if TYPESAFE_AVAILABLE:
+        # For testing, we'll use a mock client or a test model
+        # In production, this would be configured with real API keys
+        di["decision_model"] = "gpt-4o-mini"  # Model name for lazy client creation
