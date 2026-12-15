@@ -118,10 +118,6 @@ src/dhti_elixir_base/
 
 notes/
 ├── CONSOLIDATED_NOTES.md # This consolidated file
-├── crewai_future_improvements.md
-├── decision-module.md
-├── migrate-2-langchain[mcp].md
-├── parlant.md
 ├── summary_of_changes.md
 └── vllm-images.md
 ```
