@@ -5,17 +5,44 @@ import pytest
 from decision import (
     BaseDecision,
     BaseDecisionModel,
-    ChoiceQuestion,
-    DecisionResult,
-    DecisionType,
-    JevDecisionModel,
-    MockDecisionModel,
-    NoulQuestion,
-    ScoreQuestion,
+    TypeSafeDecisionModel,
 )
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
+
+
+# ============================================================================
+# TEST MODELS
+# ============================================================================
+
+
+class FakeDecisionModel(BaseDecisionModel):
+    """
+    Simple model for unit testing BaseDecision without
+    requiring the TypeSafe SDK.
+    """
+
+    def __init__(self):
+        self.last_state = None
+        self.last_decisions = None
+
+    async def evaluate(
+        self,
+        *,
+        state,
+        decisions,
+    ):
+        self.last_state = state
+        self.last_decisions = decisions
+
+        return {
+            name: {
+                "value": "ok",
+                "type": definition.get("type", "choice"),
+            }
+            for name, definition in decisions.items()
+        }
 
 
 # ============================================================================
@@ -26,79 +53,52 @@ logger = logging.getLogger(__name__)
 @pytest.fixture(scope="session")
 def sample_state():
     return {
-        "patient": {
-            "id": "123",
-            "age": 72,
-            "chief_complaint": "Chest pain",
-        }
+        "patient_id": "123",
+        "age": 72,
+        "chief_complaint": "Chest pain",
     }
 
 
 @pytest.fixture(scope="session")
-def mock_model():
-    return MockDecisionModel()
+def fake_model():
+    return FakeDecisionModel()
 
 
 @pytest.fixture(scope="session")
-def decision(mock_model):
-    return BaseDecision(model=mock_model)
+def decision(fake_model):
+    return BaseDecision(model=fake_model)
 
 
 # ============================================================================
-# MODEL TESTS
+# CONSTRUCTION
 # ============================================================================
 
 
-def test_mock_model_inherits_base_model():
-    assert issubclass(
-        MockDecisionModel,
-        BaseDecisionModel,
-    )
+def test_construction_with_model(
+    fake_model,
+):
+    engine = BaseDecision(model=fake_model)
+
+    assert engine.model is fake_model
 
 
-def test_jev_model_inherits_base_model():
-    assert issubclass(
-        JevDecisionModel,
-        BaseDecisionModel,
-    )
-
-
-# ============================================================================
-# CONSTRUCTION TESTS
-# ============================================================================
-
-
-def test_decision_requires_model():
+def test_requires_model_when_no_di():
 
     with pytest.raises(ValueError):
         BaseDecision(model=None)
 
 
-def test_decision_name_defaults(mock_model):
+def test_typesafe_model_is_valid():
 
-    decision = BaseDecision(model=mock_model)
-
-    assert decision.name == "decision"
-
-
-def test_decision_description_defaults(
-    mock_model,
-):
-    decision = BaseDecision(model=mock_model)
-
-    assert decision.description == "DHTI Decision Engine"
+    assert issubclass(
+        TypeSafeDecisionModel,
+        BaseDecisionModel,
+    )
 
 
 # ============================================================================
-# TYPE INFERENCE - SHORTHAND
+# BOOLEAN NORMALIZATION
 # ============================================================================
-
-
-def test_infer_noul(decision):
-
-    dtype = decision._infer_type("yes/no")
-
-    assert dtype == DecisionType.NOUL
 
 
 @pytest.mark.parametrize(
@@ -106,475 +106,284 @@ def test_infer_noul(decision):
     [
         "yes/no",
         "YES/NO",
-        " bool ",
+        "bool",
         "boolean",
         "binary",
         "true/false",
+        " true/false ",
     ],
 )
-def test_boolean_variants(
+def test_boolean_shorthand(
     decision,
     value,
 ):
-    dtype = decision._infer_type(value)
+    normalized = decision._normalize_definition(value)
 
-    assert dtype == DecisionType.NOUL
-
-
-def test_infer_score(decision):
-
-    dtype = decision._infer_type([])
-
-    assert dtype == DecisionType.SCORE
+    assert normalized == {"type": "noul"}
 
 
-def test_infer_choice(decision):
+# ============================================================================
+# SCORE NORMALIZATION
+# ============================================================================
 
-    dtype = decision._infer_type(
+
+def test_empty_list_becomes_score(
+    decision,
+):
+    normalized = decision._normalize_definition([])
+
+    assert normalized == {"type": "score"}
+
+
+# ============================================================================
+# CHOICE NORMALIZATION
+# ============================================================================
+
+
+def test_choice_list_becomes_choices(
+    decision,
+):
+    normalized = decision._normalize_definition(
         [
             "cardiology",
             "oncology",
         ]
     )
 
-    assert dtype == (DecisionType.CHOICE)
-
-
-def test_infer_unknown_type(
-    decision,
-):
-    with pytest.raises(ValueError):
-        decision._infer_type(123)
-
-
-# ============================================================================
-# TYPE INFERENCE - RICH OBJECT
-# ============================================================================
-
-
-def test_rich_noul_type(
-    decision,
-):
-    dtype = decision._infer_type({"type": "noul"})
-
-    assert dtype == DecisionType.NOUL
-
-
-def test_rich_score_type(
-    decision,
-):
-    dtype = decision._infer_type({"type": "score"})
-
-    assert dtype == DecisionType.SCORE
-
-
-def test_rich_choice_type(
-    decision,
-):
-    dtype = decision._infer_type({"type": "choice"})
-
-    assert dtype == DecisionType.CHOICE
-
-
-def test_choices_imply_choice(
-    decision,
-):
-    dtype = decision._infer_type(
-        {
-            "choices": [
-                "a",
-                "b",
-            ]
-        }
-    )
-
-    assert dtype == DecisionType.CHOICE
-
-
-# ============================================================================
-# DESCRIPTION EXTRACTION
-# ============================================================================
-
-
-def test_extract_description_from_object(
-    decision,
-):
-    description = decision._extract_description({"description": "Example"})
-
-    assert description == "Example"
-
-
-def test_extract_description_from_list(
-    decision,
-):
-    description = decision._extract_description(["a", "b"])
-
-    assert description is None
-
-
-# ============================================================================
-# CHOICE EXTRACTION
-# ============================================================================
-
-
-def test_extract_choices_from_list(
-    decision,
-):
-    choices = decision._extract_choices(["a", "b"])
-
-    assert choices == [
-        "a",
-        "b",
-    ]
-
-
-def test_extract_choices_from_object(
-    decision,
-):
-    choices = decision._extract_choices(
-        {
-            "choices": [
-                "x",
-                "y",
-            ]
-        }
-    )
-
-    assert choices == [
-        "x",
-        "y",
-    ]
-
-
-def test_extract_choices_empty(
-    decision,
-):
-    choices = decision._extract_choices({})
-
-    assert choices == []
-
-
-# ============================================================================
-# QUESTION BUILDING
-# ============================================================================
-
-
-def test_build_noul_question(
-    decision,
-):
-    question = decision._build_question(
-        name="interrupt",
-        definition="yes/no",
-    )
-
-    assert isinstance(
-        question,
-        NoulQuestion,
-    )
-
-    assert question.name == "interrupt"
-
-
-def test_build_score_question(
-    decision,
-):
-    question = decision._build_question(
-        name="risk",
-        definition=[],
-    )
-
-    assert isinstance(
-        question,
-        ScoreQuestion,
-    )
-
-
-def test_build_choice_question(
-    decision,
-):
-    question = decision._build_question(
-        name="route",
-        definition=[
+    assert normalized == {
+        "choices": [
             "cardiology",
             "oncology",
-        ],
+        ]
+    }
+
+
+def test_choice_order_preserved(
+    decision,
+):
+    normalized = decision._normalize_definition(
+        [
+            "first",
+            "second",
+            "third",
+        ]
     )
 
-    assert isinstance(
-        question,
-        ChoiceQuestion,
-    )
-
-    assert question.choices == [
-        "cardiology",
-        "oncology",
+    assert normalized["choices"] == [
+        "first",
+        "second",
+        "third",
     ]
 
 
-def test_build_rich_choice_question(
+# ============================================================================
+# RICH OBJECTS
+# ============================================================================
+
+
+def test_rich_noul_passthrough(
     decision,
 ):
-    question = decision._build_question(
-        name="route",
-        definition={
-            "choices": [
-                "a",
-                "b",
-            ],
-            "description": "desc",
+    payload = {
+        "type": "noul",
+        "description": "Alert user",
+    }
+
+    result = decision._normalize_definition(payload)
+
+    assert result is payload
+
+
+def test_rich_score_passthrough(
+    decision,
+):
+    payload = {
+        "type": "score",
+        "description": "Risk score",
+    }
+
+    result = decision._normalize_definition(payload)
+
+    assert result is payload
+
+
+def test_rich_choice_passthrough(
+    decision,
+):
+    payload = {
+        "choices": [
+            "a",
+            "b",
+        ],
+        "description": "Choose one",
+    }
+
+    result = decision._normalize_definition(payload)
+
+    assert result is payload
+
+
+# ============================================================================
+# INVOKE
+# ============================================================================
+
+
+@pytest.mark.asyncio
+async def test_invoke_simple(
+    decision,
+    sample_state,
+):
+
+    result = await decision.invoke(
+        state=sample_state,
+        decisions={
+            "interrupt": "yes/no",
         },
     )
 
-    assert isinstance(
-        question,
-        ChoiceQuestion,
-    )
+    assert "interrupt" in result
 
-    assert question.description == "desc"
-
-    assert question.choices == [
-        "a",
-        "b",
-    ]
-
-
-# ============================================================================
-# QUESTION COLLECTION
-# ============================================================================
-
-
-def test_build_multiple_questions(
-    decision,
-):
-    questions = decision._build_questions(
-        {
-            "interrupt": "yes/no",
-            "risk": [],
-            "route": [
-                "a",
-                "b",
-            ],
-        }
-    )
-
-    assert len(questions) == 3
-
-    assert isinstance(
-        questions[0],
-        NoulQuestion,
-    )
-    assert isinstance(
-        questions[1],
-        ScoreQuestion,
-    )
-    assert isinstance(
-        questions[2],
-        ChoiceQuestion,
-    )
-
-
-# ============================================================================
-# MOCK MODEL EXECUTION
-# ============================================================================
+    assert result["interrupt"]["value"] == "ok"
 
 
 @pytest.mark.asyncio
-async def test_mock_model_noul(
-    sample_state,
-):
-    model = MockDecisionModel()
-
-    result = await model.evaluate(
-        state=sample_state,
-        questions=[
-            NoulQuestion(
-                name="interrupt",
-                decision_type=DecisionType.NOUL,
-            )
-        ],
-    )
-
-    assert result["interrupt"].value is True
-
-
-@pytest.mark.asyncio
-async def test_mock_model_score(
-    sample_state,
-):
-    model = MockDecisionModel()
-
-    result = await model.evaluate(
-        state=sample_state,
-        questions=[
-            ScoreQuestion(
-                name="risk",
-                decision_type=DecisionType.SCORE,
-            )
-        ],
-    )
-
-    assert result["risk"].value == 8.5
-
-
-@pytest.mark.asyncio
-async def test_mock_model_choice(
-    sample_state,
-):
-    model = MockDecisionModel()
-
-    result = await model.evaluate(
-        state=sample_state,
-        questions=[
-            ChoiceQuestion(
-                name="route",
-                decision_type=DecisionType.CHOICE,
-                choices=[
-                    "cardiology",
-                    "oncology",
-                ],
-            )
-        ],
-    )
-
-    assert result["route"].value == "cardiology"
-
-
-# ============================================================================
-# END-TO-END SHORTHAND
-# ============================================================================
-
-
-@pytest.mark.asyncio
-async def test_invoke_shorthand(
+async def test_invoke_multiple(
     decision,
     sample_state,
 ):
+
     result = await decision.invoke(
         state=sample_state,
         decisions={
             "interrupt": "yes/no",
             "risk": [],
-            "route": [
+            "specialty": [
                 "cardiology",
                 "oncology",
             ],
         },
     )
 
-    assert result["interrupt"]["value"] is True
+    assert len(result) == 3
 
-    assert result["risk"]["value"] == 8.5
+    assert result["interrupt"]["type"] == "noul"
 
-    assert result["route"]["value"] == "cardiology"
+    assert result["risk"]["type"] == "score"
 
-
-# ============================================================================
-# END-TO-END RICH DEFINITIONS
-# ============================================================================
+    assert result["specialty"]["type"] == "choice"
 
 
 @pytest.mark.asyncio
-async def test_invoke_rich(
-    decision,
+async def test_state_passed_to_model(
+    fake_model,
     sample_state,
 ):
-    result = await decision.invoke(
-        state=sample_state,
-        decisions={
-            "interrupt": {
-                "type": "noul",
-                "description": "alert",
-            },
-            "risk": {
-                "type": "score",
-                "description": "risk",
-            },
-            "route": {
-                "choices": [
-                    "cardiology",
-                    "oncology",
-                ],
-                "description": "route",
-            },
-        },
-    )
 
-    assert result["interrupt"]["value"] is True
+    decision = BaseDecision(model=fake_model)
 
-    assert result["risk"]["value"] == 8.5
-
-    assert result["route"]["value"] == "cardiology"
-
-
-# ============================================================================
-# OUTPUT NORMALIZATION
-# ============================================================================
-
-
-def test_normalize_results(
-    decision,
-):
-    normalized = decision._normalize_results(
-        {
-            "test": DecisionResult(
-                name="test",
-                value=True,
-                confidence=0.99,
-                reasoning="ok",
-            )
-        }
-    )
-
-    assert normalized == {
-        "test": {
-            "value": True,
-            "confidence": 0.99,
-            "reasoning": "ok",
-        }
-    }
-
-
-# ============================================================================
-# REGRESSION TESTS
-# ============================================================================
-
-
-@pytest.mark.asyncio
-async def test_mixed_rich_and_shorthand(
-    decision,
-    sample_state,
-):
-    result = await decision.invoke(
+    await decision.invoke(
         state=sample_state,
         decisions={
             "interrupt": "yes/no",
-            "route": {
-                "choices": [
-                    "cardiology",
-                    "oncology",
-                ]
-            },
-            "risk": {"type": "score"},
         },
     )
 
-    assert set(result.keys()) == {
-        "interrupt",
-        "route",
-        "risk",
-    }
+    assert fake_model.last_state == sample_state
 
 
 @pytest.mark.asyncio
-async def test_large_decision_set(
+async def test_decisions_passed_to_model(
+    fake_model,
+    sample_state,
+):
+
+    decision = BaseDecision(model=fake_model)
+
+    await decision.invoke(
+        state=sample_state,
+        decisions={
+            "interrupt": "yes/no",
+            "risk": [],
+        },
+    )
+
+    assert fake_model.last_decisions == {
+        "interrupt": {"type": "noul"},
+        "risk": {"type": "score"},
+    }
+
+
+# ============================================================================
+# ASYNC ALIAS
+# ============================================================================
+
+
+@pytest.mark.asyncio
+async def test_ainvoke(
     decision,
     sample_state,
 ):
-    decisions = {}
 
-    for i in range(50):
+    result = await decision.ainvoke(
+        state=sample_state,
+        decisions={"interrupt": "yes/no"},
+    )
 
-        decisions[f"choice_{i}"] = [
+    assert "interrupt" in result
+
+
+# ============================================================================
+# MIXED DEFINITIONS
+# ============================================================================
+
+
+@pytest.mark.asyncio
+async def test_mixed_syntax(
+    decision,
+    sample_state,
+):
+
+    result = await decision.invoke(
+        state=sample_state,
+        decisions={
+            "alert": "yes/no",
+            "risk": [],
+            "route": [
+                "cardiology",
+                "oncology",
+            ],
+            "triage": {
+                "choices": [
+                    "urgent",
+                    "routine",
+                ],
+                "description": "Patient priority",
+            },
+            "score2": {
+                "type": "score",
+                "description": "secondary score",
+            },
+        },
+    )
+
+    assert len(result) == 5
+
+
+# ============================================================================
+# LARGE BATCH
+# ============================================================================
+
+
+@pytest.mark.asyncio
+async def test_many_decisions(
+    decision,
+    sample_state,
+):
+    payload = {}
+
+    for i in range(100):
+
+        payload[f"decision_{i}"] = [
             "a",
             "b",
             "c",
@@ -582,37 +391,50 @@ async def test_large_decision_set(
 
     result = await decision.invoke(
         state=sample_state,
-        decisions=decisions,
+        decisions=payload,
     )
 
-    assert len(result) == 50
+    assert len(result) == 100
 
 
-def test_choice_question_preserves_order(
+# ============================================================================
+# REGRESSION TESTS
+# ============================================================================
+
+
+def test_unknown_string_passthrough(
     decision,
 ):
-    question = decision._build_question(
-        name="route",
-        definition=[
-            "first",
-            "second",
-            "third",
-        ],
-    )
+    payload = "free-form-string"
 
-    assert question.choices == [
-        "first",
-        "second",
-        "third",
-    ]
+    result = decision._normalize_definition(payload)
+
+    assert result == "free-form-string"
 
 
-def test_result_dataclass_defaults():
-    result = DecisionResult(name="test")
+def test_existing_dict_unchanged(
+    decision,
+):
+    payload = {"type": "noul", "description": "Test"}
 
-    assert result.value is None
-    assert result.confidence is None
-    assert result.reasoning is None
+    result = decision._normalize_definition(payload)
+
+    assert result is payload
 
 
-logger.info("Decision framework test suite loaded.")
+def test_existing_choice_dict_unchanged(
+    decision,
+):
+    payload = {
+        "choices": [
+            "a",
+            "b",
+        ]
+    }
+
+    result = decision._normalize_definition(payload)
+
+    assert result is payload
+
+
+logger.info("Decision test suite loaded.")
