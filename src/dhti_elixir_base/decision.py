@@ -148,6 +148,9 @@ class BaseDecision(BaseChain):
         """
         Invoke the decision engine.
 
+        For async clients, this method awaits the response.
+        For sync clients, this method runs in a thread executor.
+
         Args:
             state: Context/state information for the decision.
             decisions: Dictionary of decision definitions.
@@ -196,13 +199,38 @@ class BaseDecision(BaseChain):
         state: Dict[str, Any],
         decisions: Dict[str, Any],
         **kwargs,
-    ):
+    ) -> Dict[str, Any]:
+        """
+        Asynchronously invoke the decision engine.
 
-        return await self.invoke(
+        Args:
+            state: Context/state information for the decision.
+            decisions: Dictionary of decision definitions.
+            **kwargs: Additional arguments passed to system_one().
+
+        Returns:
+            Dictionary of decision results.
+        """
+        # Normalize decisions
+        normalized = {
+            name: self._normalize_definition(definition)
+            for name, definition in decisions.items()
+        }
+
+        # Build questions
+        questions = {
+            name: self._build_question(definition)
+            for name, definition in normalized.items()
+        }
+
+        # Call async client
+        response = await self.client.system_one(
             state=state,
-            decisions=decisions,
+            questions=questions,
             **kwargs,
         )
+
+        return self._normalize_response(response)
 
     def _normalize_definition(
         self,
