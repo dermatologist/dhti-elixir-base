@@ -67,13 +67,16 @@ The `decision` module provides structured decision-making capabilities built on 
 - **Score decisions**: Numerical ratings and assessments
 - **Chain integration**: Works as a runnable component in `BaseChain` workflows
 
-To use the decision module, install with the optional dependency:
+### Decision model use
+
+To use the decision models, install with the optional dependency:
 
 ```bash
 pip install "dhti-elixir-base[decision]"
 ```
 
 See the [Decision documentation](https://dermatologist.github.io/dhti-elixir-base/decision/) for usage examples.
+
 
 ### CrewAI Integration (Optional)
 

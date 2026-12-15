@@ -14,10 +14,29 @@ pip install "dhti-elixir-base[decision]"
 from typesafe_sdk import AsyncTypeSafeClient
 from dhti_elixir_base.decision import BaseDecision
 
-client = AsyncTypeSafeClient(model="gpt-4o", api_key="your-api-key")
+client = AsyncTypeSafeClient(model="typesafe/jev-1.14", api_key="your-api-key")
 decision = BaseDecision(client=client)
 
-result = await decision.invoke(
+result = await decision.ainvoke(
+    state={"patient_symptoms": "chest pain"},
+    decisions={
+        "is_emergency": "yes/no",
+        "risk_level": [],
+        "department": ["cardiology", "emergency", "general"]
+    }
+)
+```
+
+### Synchronous Usage
+
+```python
+from typesafe_sdk import TypeSafeClient
+from dhti_elixir_base.decision import BaseDecision
+
+client = TypeSafeClient(model="typesafe/jev-1.14", api_key="your-api-key")
+decision = BaseDecision(client=client)
+
+result = decision.invoke(
     state={"patient_symptoms": "chest pain"},
     decisions={
         "is_emergency": "yes/no",
