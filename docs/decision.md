@@ -2,11 +2,17 @@
 
 The `decision` module provides a decision-making framework built on the TypeSafe SDK, supporting boolean decisions, multiple-choice selections, and scoring mechanisms.
 
+**Installation**
+
+```bash
+pip install "dhti-elixir-base[decision]"
+```
+
 ## Quick Start
 
 ```python
 from typesafe_sdk import AsyncTypeSafeClient
-from src.dhti_elixir_base import BaseDecision
+from dhti_elixir_base.decision import BaseDecision
 
 client = AsyncTypeSafeClient(model="gpt-4o", api_key="your-api-key")
 decision = BaseDecision(client=client)
@@ -32,7 +38,8 @@ result = await decision.invoke(
 The `BaseDecision` class extends `BaseChain`, making it a runnable component:
 
 ```python
-from src.dhti_elixir_base import BaseChain, BaseDecision
+from dhti_elixir_base.decision import BaseDecision
+from dhti_elixir_base.chain import BaseChain
 
 decision_node = BaseDecision(client=client)
 

@@ -2,6 +2,8 @@ import logging
 
 import pytest
 
+pytest.importorskip("typesafe_sdk")
+
 from src.dhti_elixir_base.decision import BaseDecision
 
 logging.basicConfig(level=logging.INFO)

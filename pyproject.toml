@@ -31,7 +31,6 @@ dependencies = [
   "mcp",
   "fastapi",
   "pdfminer.six",
-  "typesafe-sdk>=0.7.5",
 ]
 description = "DHTI Elixir Base"
 dynamic = ["version"]
@@ -67,6 +66,7 @@ name = "Bell Eapen"
 [project.optional-dependencies]
 crewai = ["crewai>=0.86.0", "crewai-tools>=0.18.0"]
 parlant = ["parlant>=3.0.0,<4.0.0"]
+decision = ["typesafe-sdk>=0.7.5"]
 
 [project.urls]
 Documentation = "https://github.com/dermatologist/dhti"

@@ -4,6 +4,12 @@
 
 The `decision.py` module provides a clean interface for TypeSafe SDK integration, using direct client injection following established patterns in the codebase.
 
+**Installation**
+
+```bash
+pip install "dhti-elixir-base[decision]"
+```
+
 ## Architecture
 
 ### Direct Client Injection
@@ -12,7 +18,7 @@ The module uses a simple, direct approach:
 
 ```python
 from typesafe_sdk import AsyncTypeSafeClient
-from src.dhti_elixir_base.decision import BaseDecision
+from dhti_elixir_base.decision import BaseDecision
 
 client = AsyncTypeSafeClient(model="gpt-4o", api_key="...")
 decision = BaseDecision(client=client)
@@ -51,7 +57,7 @@ The model is configured on the client itself, not on the decision engine.
 
 ```python
 from typesafe_sdk import AsyncTypeSafeClient
-from src.dhti_elixir_base.decision import BaseDecision
+from dhti_elixir_base.decision import BaseDecision
 
 # Initialize
 client = AsyncTypeSafeClient(model="gpt-4o", api_key="your-key")

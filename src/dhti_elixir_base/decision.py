@@ -5,6 +5,8 @@ DHTI Decision Framework
 
 Built on the official TypeSafe SDK.
 
+Install with: pip install "dhti-elixir-base[decision]"
+
 Supported shorthand:
 
     "yes/no"      -> Noul
@@ -32,6 +34,7 @@ Usage:
 
     # Option 1: Direct client injection (recommended)
     from typesafe_sdk import AsyncTypeSafeClient
+    from dhti_elixir_base.decision import BaseDecision
 
     client = AsyncTypeSafeClient(model="gpt-4o", api_key="...")
     decision = BaseDecision(client=client)
@@ -60,7 +63,14 @@ from __future__ import annotations
 from enum import Enum
 from typing import Any, Dict, Optional, Union
 
-from typesafe_sdk import AsyncTypeSafeClient, Choice, Noul, Score, TypeSafeClient
+try:
+    from typesafe_sdk import AsyncTypeSafeClient, Choice, Noul, Score, TypeSafeClient
+except ModuleNotFoundError:
+    # Provide a clear error when the decision extra is not installed
+    raise ModuleNotFoundError(
+        "The decision module requires the 'decision' extra. "
+        "Install it with: pip install 'dhti-elixir-base[decision]'"
+    ) from None
 
 # Type alias for client flexibility
 ClientType = Union[TypeSafeClient, AsyncTypeSafeClient]
