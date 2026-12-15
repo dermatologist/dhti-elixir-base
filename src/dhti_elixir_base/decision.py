@@ -53,14 +53,10 @@ Usage:
 
     di["decision_client"] = AsyncTypeSafeClient(model="gpt-4o", api_key="...")
     decision = BaseDecision()  # Client comes from DI
-
-    # Option 3: Legacy BaseDecisionModel (deprecated)
-    decision = BaseDecision(model=my_model)  # Will show deprecation warning
 """
 
 from __future__ import annotations
 
-from abc import ABC, abstractmethod
 from enum import Enum
 from typing import Any, Dict, Optional, Union
 
@@ -92,228 +88,6 @@ class DecisionType(str, Enum):
     SCORE = "score"
 
 
-class BaseDecisionModel(ABC):
-
-    @abstractmethod
-    async def evaluate(
-        self,
-        *,
-        state: Dict[str, Any],
-        decisions: Dict[str, Any],
-    ) -> Dict[str, Any]:
-        pass
-
-
-class TypeSafeDecisionModel(BaseDecisionModel):
-    """
-    Official TypeSafe SDK implementation.
-
-    Uses AsyncTypeSafeClient and System One.
-    """
-
-    def __init__(
-        self,
-        client: Optional[AsyncTypeSafeClient] = None,
-        model: Optional[str] = None,
-    ):
-        self.client = client
-        self.model = model
-
-    async def evaluate(
-        self,
-        *,
-        state: Dict[str, Any],
-        decisions: Dict[str, Any],
-    ) -> Dict[str, Any]:
-
-        questions = {}
-
-        for (
-            name,
-            definition,
-        ) in decisions.items():
-
-            questions[name] = self._build_question(definition)
-
-        if self.client:
-
-            response = await self.client.system_one(
-                state=state,
-                questions=questions,
-            )
-
-        else:
-
-            async with AsyncTypeSafeClient(model=self.model) as client:
-
-                response = await client.system_one(
-                    state=state,
-                    questions=questions,
-                )
-
-        return self._normalize_response(response)
-
-    def _build_question(
-        self,
-        definition: Any,
-    ):
-
-        #
-        # yes/no
-        #
-
-        if isinstance(
-            definition,
-            str,
-        ):
-            return Noul(instructions="")
-
-        #
-        # []
-        # ["a","b"]
-        #
-
-        if isinstance(
-            definition,
-            list,
-        ):
-
-            if len(definition) == 0:
-
-                return Score(
-                    instructions="",
-                    criteria=[],
-                )
-
-            return Choice(
-                instructions="",
-                criteria={choice: None for choice in definition},
-            )
-
-        #
-        # rich object
-        #
-
-        if isinstance(
-            definition,
-            dict,
-        ):
-
-            description = definition.get(
-                "description",
-                "",
-            )
-
-            choices = definition.get("choices")
-
-            explicit_type = definition.get("type")
-
-            if choices is not None:
-
-                return Choice(
-                    instructions=description,
-                    criteria={c: None for c in choices},
-                )
-
-            if explicit_type == "score":
-
-                return Score(
-                    instructions=description,
-                    criteria=[],
-                )
-
-            if explicit_type == "noul":
-
-                return Noul(instructions=description)
-
-            if explicit_type == "choice":
-
-                return Choice(
-                    instructions=description,
-                    criteria={},
-                )
-
-        raise ValueError(f"Unsupported decision " f"definition: " f"{definition}")
-
-    def _normalize_response(
-        self,
-        response,
-    ) -> Dict[str, Any]:
-
-        results = {}
-
-        #
-        # NOULS
-        #
-
-        for (
-            name,
-            answer,
-        ) in getattr(
-            response,
-            "nouls",
-            {},
-        ).items():
-
-            results[name] = {
-                "value": answer.noul,
-                "confidence": getattr(
-                    answer,
-                    "confidence",
-                    None,
-                ),
-                "type": "noul",
-            }
-
-        #
-        # CHOICES
-        #
-
-        for (
-            name,
-            answer,
-        ) in getattr(
-            response,
-            "choices",
-            {},
-        ).items():
-
-            results[name] = {
-                "value": answer.choice,
-                "confidence": getattr(
-                    answer,
-                    "confidence",
-                    None,
-                ),
-                "type": "choice",
-            }
-
-        #
-        # SCORES
-        #
-
-        for (
-            name,
-            answer,
-        ) in getattr(
-            response,
-            "scores",
-            {},
-        ).items():
-
-            results[name] = {
-                "value": answer.score,
-                "confidence": getattr(
-                    answer,
-                    "confidence",
-                    None,
-                ),
-                "type": "score",
-            }
-
-        return results
-
-
 class BaseDecision(BaseChain):
     """
     Decision runtime.
@@ -334,7 +108,7 @@ class BaseDecision(BaseChain):
     def __init__(
         self,
         client: Optional[ClientType] = None,
-        model: Optional[Union[BaseDecisionModel, str]] = None,
+        model: Optional[str] = None,
     ):
         """
         Initialize BaseDecision.
@@ -342,65 +116,22 @@ class BaseDecision(BaseChain):
         Args:
             client: TypeSafeClient or AsyncTypeSafeClient instance.
                    If not provided, will use get_di("decision_client").
-            model: Either a BaseDecisionModel instance (deprecated) or model name string.
-                   If client is provided, this is passed to system_one().
+            model: Model name string to pass to system_one().
                    If not provided, will use get_di("decision_model").
         """
         super().__init__()
 
-        # Priority 1: Direct client injection
-        # Priority 2: DI client
-        # Priority 3: Legacy BaseDecisionModel
-        if client is not None:
-            self.client = client
-            self.model_name = model if isinstance(model, str) else None
-            self._is_async = isinstance(self.client, AsyncTypeSafeClient)
-            self._legacy_model = None
-        elif isinstance(model, BaseDecisionModel):
-            # Legacy support for BaseDecisionModel
-            import warnings
-
-            warnings.warn(
-                "BaseDecisionModel is deprecated. Use client parameter instead.",
-                DeprecationWarning,
-                stacklevel=2,
-            )
-            self._legacy_model = model
-            self.client = None
-            self.model_name = None
-            self._is_async = True
-        else:
-            # Try DI
-            self.client = get_di("decision_client")
-            self.model_name = (
-                model if isinstance(model, str) else get_di("decision_model")
-            )
-            self._legacy_model = None
-
-            if self.client is not None:
-                self._is_async = isinstance(self.client, AsyncTypeSafeClient)
-            else:
-                # Fallback to legacy model from DI
-                self._legacy_model = get_di("decision_model")
-                self._is_async = True
+        # Get client from parameter or DI
+        self.client = client or get_di("decision_client")
+        self.model_name = model or get_di("decision_model")
+        self._is_async = isinstance(self.client, AsyncTypeSafeClient)
 
         # Validate
-        if self.client is None and self._legacy_model is None:
+        if self.client is None:
             raise ValueError(
-                "No decision client or model supplied and none available from DI. "
-                "Provide either client=AsyncTypeSafeClient(...) or configure DI with "
-                "decision_client or decision_model."
+                "No decision client provided. "
+                "Provide client=AsyncTypeSafeClient(...) or configure DI with decision_client."
             )
-
-    @property
-    def model(self) -> Optional[BaseDecisionModel]:
-        """Backward compatibility property for legacy BaseDecisionModel."""
-        return self._legacy_model
-
-    @model.setter
-    def model(self, value: Optional[BaseDecisionModel]):
-        """Backward compatibility setter for legacy BaseDecisionModel."""
-        self._legacy_model = value
 
     async def invoke(
         self,
@@ -425,14 +156,7 @@ class BaseDecision(BaseChain):
             for name, definition in decisions.items()
         }
 
-        # Legacy model path
-        if self._legacy_model is not None:
-            return await self._legacy_model.evaluate(
-                state=state,
-                decisions=normalized,
-            )
-
-        # New direct client path
+        # Build questions
         questions = {
             name: self._build_question(definition)
             for name, definition in normalized.items()
@@ -532,9 +256,11 @@ class BaseDecision(BaseChain):
                 )
 
             if explicit_type == "score":
+                # Use a default criterion if none provided
+                criteria = definition.get("criteria", ["default"])
                 return Score(
                     instructions=description,
-                    criteria=[],
+                    criteria=criteria,
                 )
 
             if explicit_type == "noul":
