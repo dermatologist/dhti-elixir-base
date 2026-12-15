@@ -108,7 +108,6 @@ class BaseDecision(BaseChain):
     def __init__(
         self,
         client: Optional[ClientType] = None,
-        model: Optional[str] = None,
     ):
         """
         Initialize BaseDecision.
@@ -116,14 +115,11 @@ class BaseDecision(BaseChain):
         Args:
             client: TypeSafeClient or AsyncTypeSafeClient instance.
                    If not provided, will use get_di("decision_client").
-            model: Model name string to pass to system_one().
-                   If not provided, will use get_di("decision_model").
         """
         super().__init__()
 
         # Get client from parameter or DI
         self.client = client or get_di("decision_client")
-        self.model_name = model or get_di("decision_model")
         self._is_async = isinstance(self.client, AsyncTypeSafeClient)
 
         # Validate
@@ -167,7 +163,6 @@ class BaseDecision(BaseChain):
             response = await self.client.system_one(
                 state=state,
                 questions=questions,
-                model=self.model_name,
                 **kwargs,
             )
         else:
@@ -180,7 +175,6 @@ class BaseDecision(BaseChain):
                 lambda: self.client.system_one(
                     state=state,
                     questions=questions,
-                    model=self.model_name,
                     **kwargs,
                 ),
             )

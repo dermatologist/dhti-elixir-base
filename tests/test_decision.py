@@ -139,18 +139,6 @@ def test_construction_with_sync_client():
     assert decision._is_async is False
 
 
-def test_construction_with_client_and_model():
-    """Test construction with client and model name."""
-    from typesafe_sdk import AsyncTypeSafeClient
-
-    client = AsyncTypeSafeClient(api_key="test-key")
-    decision = BaseDecision(client=client, model="gpt-4o")
-
-    assert decision.client is client
-    assert decision.model_name == "gpt-4o"
-    assert decision._is_async is True
-
-
 def test_construction_from_di_client():
     """Test construction with client from DI."""
     from kink import di
@@ -166,27 +154,6 @@ def test_construction_from_di_client():
     finally:
         if "decision_client" in di:
             del di["decision_client"]
-
-
-def test_construction_from_di_model_name():
-    """Test construction with model name from DI."""
-    from kink import di
-    from typesafe_sdk import AsyncTypeSafeClient
-
-    # Need to provide a client, model name is optional
-    test_client = AsyncTypeSafeClient(model="gpt-4o-mini", api_key="test-key")
-    di["decision_client"] = test_client
-    di["decision_model"] = "gpt-4o"
-
-    try:
-        decision = BaseDecision()
-        assert decision.client is test_client
-        assert decision.model_name == "gpt-4o"
-    finally:
-        if "decision_client" in di:
-            del di["decision_client"]
-        if "decision_model" in di:
-            del di["decision_model"]
 
 
 # ============================================================================

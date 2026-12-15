@@ -18,16 +18,7 @@ client = AsyncTypeSafeClient(model="gpt-4o", api_key="...")
 decision = BaseDecision(client=client)
 ```
 
-### Dependency Injection Support
-
-Clients can also be provided via DI:
-
-```python
-from kink import di
-
-di["decision_client"] = AsyncTypeSafeClient(model="gpt-4o", api_key="...")
-decision = BaseDecision()  # Client comes from DI
-```
+The model is configured on the client itself, not on the decision engine.
 
 ## Supported Decision Types
 
@@ -157,7 +148,7 @@ def mock_async_client():
 
 ### Test Coverage
 
-- 29 tests covering construction, normalization, and invocation
+- 27 tests covering construction, normalization, and invocation
 - 80% code coverage
 - Both sync and async client support tested
 
