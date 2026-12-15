@@ -283,7 +283,8 @@ class BaseDecision(BaseChain):
                 )
 
             if explicit_type == "noul":
-                return Noul(instructions=description)
+                # Provide default instructions if none given
+                return Noul(instructions=description or "Answer yes or no")
 
             if explicit_type == "choice":
                 return Choice(
