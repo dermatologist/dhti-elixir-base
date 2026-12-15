@@ -2,6 +2,7 @@ from importlib.metadata import PackageNotFoundError, version
 
 from .agent import BaseAgent
 from .chain import BaseChain
+from .decision import BaseDecision
 from .chatllm import BaseChatLLM
 from .embedding import BaseEmbedding
 from .graph import BaseGraph
