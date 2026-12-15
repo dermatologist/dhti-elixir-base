@@ -31,6 +31,11 @@ def bootstrap():
 
     # Register TypeSafe client for decision module
     if TYPESAFE_AVAILABLE:
-        # For testing, we'll use a mock client or a test model
-        # In production, this would be configured with real API keys
-        di["decision_model"] = "gpt-4o-mini"  # Model name for lazy client creation
+        # Create a test client with mock/test values
+        # In production, these would be real API credentials
+        test_client = AsyncTypeSafeClient(
+            api_key="test-key",  # Test API key
+            model="gpt-4o-mini",  # Test model
+            base_url=None,  # Use default API endpoint
+        )
+        di["decision_client"] = test_client
