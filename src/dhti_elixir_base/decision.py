@@ -203,6 +203,8 @@ class BaseDecision(BaseChain):
         """
         Asynchronously invoke the decision engine.
 
+        Alias for invoke() for consistency with LangChain patterns.
+
         Args:
             state: Context/state information for the decision.
             decisions: Dictionary of decision definitions.
@@ -211,26 +213,11 @@ class BaseDecision(BaseChain):
         Returns:
             Dictionary of decision results.
         """
-        # Normalize decisions
-        normalized = {
-            name: self._normalize_definition(definition)
-            for name, definition in decisions.items()
-        }
-
-        # Build questions
-        questions = {
-            name: self._build_question(definition)
-            for name, definition in normalized.items()
-        }
-
-        # Call async client
-        response = await self.client.system_one(
+        return await self.invoke(
             state=state,
-            questions=questions,
+            decisions=decisions,
             **kwargs,
         )
-
-        return self._normalize_response(response)
 
     def _normalize_definition(
         self,
