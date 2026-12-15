@@ -64,13 +64,8 @@ name = "Bell Eapen"
 
 
 [project.optional-dependencies]
-crewai = [
-  "crewai>=0.86.0",
-  "crewai-tools>=0.18.0",
-]
-parlant = [
-  "parlant>=3.0.0,<4.0.0",
-]
+crewai = ["crewai>=0.86.0", "crewai-tools>=0.18.0"]
+parlant = ["parlant>=3.0.0,<4.0.0"]
 
 [project.urls]
 Documentation = "https://github.com/dermatologist/dhti"
@@ -127,9 +122,6 @@ source = "uv-dynamic-versioning"
 
 [tool.uv-dynamic-versioning]
 fallback-version = "0.1.0"
-
-[tool.uv.build-backend]
-source-exclude = ["tests/*", "examples/*", "docs/*", "notes/*", "notebooks/*"]
 
 [tool.pytest.ini_options]
 addopts = """
