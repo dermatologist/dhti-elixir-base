@@ -47,17 +47,11 @@ Usage:
 
 from __future__ import annotations
 
-from abc import ABC
-from abc import abstractmethod
+from abc import ABC, abstractmethod
 from enum import Enum
-from typing import Any
-from typing import Dict
-from typing import Optional
+from typing import Any, Dict, Optional
 
-from typesafe_sdk import AsyncTypeSafeClient
-from typesafe_sdk import Choice
-from typesafe_sdk import Noul
-from typesafe_sdk import Score
+from typesafe_sdk import AsyncTypeSafeClient, Choice, Noul, Score
 
 try:
     from dhti_elixir_base.chain import BaseChain
@@ -72,8 +66,8 @@ try:
     from dhti_elixir_base.mydi import get_di
 except Exception:
 
-    def get_di():
-        return None
+    def get_di(mydi=None, default=None):
+        return default
 
 
 class DecisionType(str, Enum):
@@ -339,34 +333,14 @@ class BaseDecision(BaseChain):
         self,
     ) -> Optional[BaseDecisionModel]:
 
-        di = get_di()
-
-        if di is None:
-            return None
-
-        if hasattr(
-            di,
-            "decision_model",
-        ):
-            try:
-                model = di.decision_model()
-                if model:
-                    return model
-            except Exception:
-                pass
-
-        if hasattr(di, "get"):
-            try:
-                model = di.get("decision_model")
-                if model:
-                    return model
-            except Exception:
-                pass
-
         try:
-            return di["decision_model"]
+            model = get_di("decision_model")
+            if model:
+                return model
         except Exception:
-            return None
+            pass
+
+        return None
 
     async def invoke(
         self,

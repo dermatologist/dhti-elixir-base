@@ -2,7 +2,7 @@ import logging
 
 import pytest
 
-from decision import (
+from src.dhti_elixir_base.decision import (
     BaseDecision,
     BaseDecisionModel,
     TypeSafeDecisionModel,
