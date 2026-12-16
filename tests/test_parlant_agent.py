@@ -3,6 +3,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
+from tests.bootstrap import PARLANT_AVAILABLE
+
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
@@ -10,6 +12,11 @@ logger = logging.getLogger(__name__)
 @pytest.fixture(scope="session")
 def parlant_agent():
     """Create a ParlantAgent instance for testing."""
+    if not PARLANT_AVAILABLE:
+        pytest.skip(
+            "parlant package not installed. Install with: uv sync --extra parlant"
+        )
+
     from src.dhti_elixir_base import ParlantAgent
 
     return ParlantAgent()
@@ -18,6 +25,11 @@ def parlant_agent():
 @pytest.fixture(scope="session")
 def parlant_agent_with_custom_name():
     """Create a ParlantAgent with custom name and description."""
+    if not PARLANT_AVAILABLE:
+        pytest.skip(
+            "parlant package not installed. Install with: uv sync --extra parlant"
+        )
+
     from src.dhti_elixir_base import ParlantAgent
 
     return ParlantAgent(
@@ -26,6 +38,10 @@ def parlant_agent_with_custom_name():
     )
 
 
+@pytest.mark.skipif(
+    not PARLANT_AVAILABLE,
+    reason="parlant package not installed. Install with: uv sync --extra parlant",
+)
 def test_parlant_agent_initialization(parlant_agent):
     """Test that ParlantAgent initializes correctly."""
     assert parlant_agent is not None
@@ -33,12 +49,23 @@ def test_parlant_agent_initialization(parlant_agent):
     assert not parlant_agent._initialized
 
 
+@pytest.mark.skipif(
+    not PARLANT_AVAILABLE,
+    reason="parlant package not installed. Install with: uv sync --extra parlant",
+)
 def test_parlant_agent_custom_name(parlant_agent_with_custom_name):
     """Test ParlantAgent with custom name and description."""
     assert parlant_agent_with_custom_name.name == "test_healthcare_agent"
-    assert parlant_agent_with_custom_name.description == "Test healthcare agent for unit testing"
+    assert (
+        parlant_agent_with_custom_name.description
+        == "Test healthcare agent for unit testing"
+    )
 
 
+@pytest.mark.skipif(
+    not PARLANT_AVAILABLE,
+    reason="parlant package not installed. Install with: uv sync --extra parlant",
+)
 def test_healthcare_guidelines_created(parlant_agent):
     """Test that healthcare guidelines are created."""
     guidelines = parlant_agent.get_guidelines()
@@ -67,7 +94,10 @@ def test_canned_responses_available(parlant_agent):
     # Test medical disclaimer
     disclaimer = parlant_agent.get_canned_response("medical_disclaimer")
     assert disclaimer is not None
-    assert "medical advice" in disclaimer.lower() or "healthcare provider" in disclaimer.lower()
+    assert (
+        "medical advice" in disclaimer.lower()
+        or "healthcare provider" in disclaimer.lower()
+    )
 
     # Test privacy assurance
     privacy = parlant_agent.get_canned_response("privacy_assurance")
@@ -84,25 +114,40 @@ def test_canned_response_not_found(parlant_agent):
 def test_emergency_guideline_content(parlant_agent):
     """Test that emergency guideline has appropriate content."""
     guidelines = parlant_agent.get_guidelines()
-    emergency_guideline = next((g for g in guidelines if g["id"] == "emergency_guideline"), None)
+    emergency_guideline = next(
+        (g for g in guidelines if g["id"] == "emergency_guideline"), None
+    )
     assert emergency_guideline is not None
     assert "emergency" in emergency_guideline["condition"].lower()
-    assert "911" in emergency_guideline["action"] or "emergency services" in emergency_guideline["action"].lower()
+    assert (
+        "911" in emergency_guideline["action"]
+        or "emergency services" in emergency_guideline["action"].lower()
+    )
 
 
 def test_privacy_guideline_content(parlant_agent):
     """Test that privacy guideline has appropriate content."""
     guidelines = parlant_agent.get_guidelines()
-    privacy_guideline = next((g for g in guidelines if g["id"] == "privacy_guideline"), None)
+    privacy_guideline = next(
+        (g for g in guidelines if g["id"] == "privacy_guideline"), None
+    )
     assert privacy_guideline is not None
-    assert "privacy" in privacy_guideline["condition"].lower() or "personal health" in privacy_guideline["condition"].lower()
-    assert "hipaa" in privacy_guideline["action"].lower() or "secure" in privacy_guideline["action"].lower()
+    assert (
+        "privacy" in privacy_guideline["condition"].lower()
+        or "personal health" in privacy_guideline["condition"].lower()
+    )
+    assert (
+        "hipaa" in privacy_guideline["action"].lower()
+        or "secure" in privacy_guideline["action"].lower()
+    )
 
 
 def test_symptom_assessment_journey_structure(parlant_agent):
     """Test that symptom assessment journey has correct structure."""
     journeys = parlant_agent.get_journeys()
-    symptom_journey = next((j for j in journeys if j["id"] == "symptom_assessment_journey"), None)
+    symptom_journey = next(
+        (j for j in journeys if j["id"] == "symptom_assessment_journey"), None
+    )
     assert symptom_journey is not None
     assert "states" in symptom_journey
     assert len(symptom_journey["states"]) >= 3  # Should have multiple states
@@ -112,17 +157,24 @@ def test_symptom_assessment_journey_structure(parlant_agent):
 def test_appointment_booking_journey_structure(parlant_agent):
     """Test that appointment booking journey has correct structure."""
     journeys = parlant_agent.get_journeys()
-    appointment_journey = next((j for j in journeys if j["id"] == "appointment_booking_journey"), None)
+    appointment_journey = next(
+        (j for j in journeys if j["id"] == "appointment_booking_journey"), None
+    )
     assert appointment_journey is not None
     assert "states" in appointment_journey
     assert len(appointment_journey["states"]) >= 3
-    assert "booking" in appointment_journey["title"].lower() or "appointment" in appointment_journey["title"].lower()
+    assert (
+        "booking" in appointment_journey["title"].lower()
+        or "appointment" in appointment_journey["title"].lower()
+    )
 
 
 def test_medication_inquiry_journey_structure(parlant_agent):
     """Test that medication inquiry journey has correct structure."""
     journeys = parlant_agent.get_journeys()
-    med_journey = next((j for j in journeys if j["id"] == "medication_inquiry_journey"), None)
+    med_journey = next(
+        (j for j in journeys if j["id"] == "medication_inquiry_journey"), None
+    )
     assert med_journey is not None
     assert "states" in med_journey
     assert len(med_journey["states"]) >= 3
@@ -148,7 +200,10 @@ def test_agent_response_medical_advice(parlant_agent, capsys):
     captured = capsys.readouterr()
 
     # Should contain medical disclaimer
-    assert "medical advice" in response.lower() or "healthcare provider" in response.lower()
+    assert (
+        "medical advice" in response.lower()
+        or "healthcare provider" in response.lower()
+    )
 
 
 def test_agent_response_appointment(parlant_agent, capsys):
@@ -181,9 +236,15 @@ def test_agent_response_general_query(parlant_agent, capsys):
     captured = capsys.readouterr()
 
     # Should include medical disclaimer
-    assert "medical advice" in response.lower() or "Paris" in response  # Paris is from FakeLLM
+    assert (
+        "medical advice" in response.lower() or "Paris" in response
+    )  # Paris is from FakeLLM
 
 
+@pytest.mark.skipif(
+    not PARLANT_AVAILABLE,
+    reason="parlant package not installed. Install with: uv sync --extra parlant",
+)
 def test_agent_response_without_llm():
     """Test that agent raises error when LLM is not provided."""
     from src.dhti_elixir_base import ParlantAgent
@@ -274,7 +335,9 @@ def test_appointment_keywords_detection(parlant_agent):
     for query, should_match in appointment_queries:
         response = parlant_agent.get_agent_response(query)
         if should_match:
-            assert "appointment" in response.lower() or "schedule" in response.lower(), f"Expected appointment/schedule in response for: {query}"
+            assert (
+                "appointment" in response.lower() or "schedule" in response.lower()
+            ), f"Expected appointment/schedule in response for: {query}"
 
 
 def test_medication_keywords_detection(parlant_agent):
@@ -289,6 +352,10 @@ def test_medication_keywords_detection(parlant_agent):
         assert "prescription" in response.lower() or "refill" in response.lower()
 
 
+@pytest.mark.skipif(
+    not PARLANT_AVAILABLE,
+    reason="parlant package not installed. Install with: uv sync --extra parlant",
+)
 def test_parlant_params_initialization():
     """Test ParlantAgent initialization with custom parlant_params."""
     from src.dhti_elixir_base import ParlantAgent
@@ -344,20 +411,33 @@ def test_agent_name_property(parlant_agent):
 def test_agent_description_property(parlant_agent_with_custom_name):
     """Test agent description property from BaseAgent."""
     assert hasattr(parlant_agent_with_custom_name, "description")
-    assert parlant_agent_with_custom_name.description == "Test healthcare agent for unit testing"
+    assert (
+        parlant_agent_with_custom_name.description
+        == "Test healthcare agent for unit testing"
+    )
 
 
 def test_guidelines_empathy_guideline(parlant_agent):
     """Test that empathy guideline exists and has appropriate content."""
     guidelines = parlant_agent.get_guidelines()
-    empathy_guideline = next((g for g in guidelines if g["id"] == "empathy_guideline"), None)
+    empathy_guideline = next(
+        (g for g in guidelines if g["id"] == "empathy_guideline"), None
+    )
     assert empathy_guideline is not None
-    assert "empathy" in empathy_guideline["action"].lower() or "support" in empathy_guideline["action"].lower()
+    assert (
+        "empathy" in empathy_guideline["action"].lower()
+        or "support" in empathy_guideline["action"].lower()
+    )
 
 
 def test_guidelines_clarity_guideline(parlant_agent):
     """Test that clarity guideline exists for medical terminology."""
     guidelines = parlant_agent.get_guidelines()
-    clarity_guideline = next((g for g in guidelines if g["id"] == "clarity_guideline"), None)
+    clarity_guideline = next(
+        (g for g in guidelines if g["id"] == "clarity_guideline"), None
+    )
     assert clarity_guideline is not None
-    assert "terminology" in clarity_guideline["condition"].lower() or "confused" in clarity_guideline["condition"].lower()
+    assert (
+        "terminology" in clarity_guideline["condition"].lower()
+        or "confused" in clarity_guideline["condition"].lower()
+    )

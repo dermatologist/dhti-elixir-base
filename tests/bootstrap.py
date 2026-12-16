@@ -3,6 +3,20 @@ from kink import di
 from langchain_core.language_models.fake import FakeListLLM
 from langchain_core.prompts import PromptTemplate
 
+try:
+    from typesafe_sdk import AsyncTypeSafeClient
+
+    TYPESAFE_AVAILABLE = True
+except ImportError:
+    TYPESAFE_AVAILABLE = False
+
+try:
+    import parlant
+
+    PARLANT_AVAILABLE = True
+except ImportError:
+    PARLANT_AVAILABLE = False
+
 
 def bootstrap():
     load_dotenv()
@@ -21,3 +35,17 @@ def bootstrap():
                 " prefix your response with FINAL ANSWER so the team knows to stop."
     """
     di["suffix"] = "FINAL ANSWER"
+
+    # Register TypeSafe client for decision module
+    if TYPESAFE_AVAILABLE:
+        # Create a test client with mock/test values
+        # In production, these would be real API credentials
+        test_client = AsyncTypeSafeClient(
+            api_key="test-key",  # Test API key
+            model="gpt-4o-mini",  # Test model
+            base_url=None,  # Use default API endpoint
+        )
+        di["decision_client"] = test_client
+
+    # Export parlant availability for test modules
+    di["parlant_available"] = PARLANT_AVAILABLE

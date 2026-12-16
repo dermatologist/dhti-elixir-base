@@ -10,6 +10,10 @@ inputs:
     description: "uv version to use"
     required: true
     default: "0.8.8"
+  install-extras:
+    description: "Whether to install all extras (true) or only dev dependencies (false)"
+    required: false
+    default: "true"
 
 runs:
   using: "composite"
@@ -26,5 +30,10 @@ runs:
         cache-suffix: ${{ matrix.python-version }}
 
     - name: Install Python dependencies
-      run: uv sync --all-extras --frozen
+      run: |
+        if [ "${{ inputs.install-extras }}" = "true" ]; then
+          uv sync --all-extras --frozen
+        else
+          uv sync --group dev --frozen
+        fi
       shell: bash

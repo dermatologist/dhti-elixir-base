@@ -54,6 +54,7 @@ dev = [
   "mkdocs>=1.4.2",
   "mkdocs-material>=8.5.10",
   "mkdocstrings[python]>=0.26.1",
+  "pytest-asyncio>=1.5.0",
 ]
 
 
@@ -63,13 +64,9 @@ name = "Bell Eapen"
 
 
 [project.optional-dependencies]
-crewai = [
-  "crewai>=0.86.0",
-  "crewai-tools>=0.18.0",
-]
-parlant = [
-  "parlant>=3.0.0,<4.0.0",
-]
+crewai = ["crewai>=0.86.0", "crewai-tools>=0.18.0"]
+parlant = ["parlant>=3.0.0,<4.0.0"]
+decision = ["typesafe-sdk>=0.7.5"]
 
 [project.urls]
 Documentation = "https://github.com/dermatologist/dhti"
@@ -127,9 +124,6 @@ source = "uv-dynamic-versioning"
 [tool.uv-dynamic-versioning]
 fallback-version = "0.1.0"
 
-[tool.uv.build-backend]
-source-exclude = ["tests/*", "examples/*", "docs/*", "notes/*", "notebooks/*"]
-
 [tool.pytest.ini_options]
 addopts = """
 --cov src/dhti_elixir_base --cov-report term-missing
@@ -137,6 +131,7 @@ addopts = """
 """
 norecursedirs = ["dist", "build", ".tox"]
 testpaths = ["tests"]
+asyncio_mode = "auto"
 
 [tool.ruff.format]
 preview = true
