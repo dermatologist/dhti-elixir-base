@@ -58,7 +58,7 @@ The `fhir` module includes advanced backend features:
   - Automatic token management and authentication
 - **FHIRPath Support**: All resource queries can apply FHIRPath expressions for flexible data extraction and transformation.
 
-### Decision Support Module
+### 🆕 Decision Support Module
 
 The `decision` module provides structured decision-making capabilities built on the TypeSafe SDK:
 
@@ -67,7 +67,7 @@ The `decision` module provides structured decision-making capabilities built on 
 - **Score decisions**: Numerical ratings and assessments
 - **Chain integration**: Works as a runnable component in `BaseChain` workflows
 
-### Decision model use
+### 🆕 Decision model use
 
 To use the decision models, install with the optional dependency:
 
