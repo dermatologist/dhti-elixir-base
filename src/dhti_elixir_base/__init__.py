@@ -2,7 +2,6 @@ from importlib.metadata import PackageNotFoundError, version
 
 from .agent import BaseAgent
 from .chain import BaseChain
-from .decision import BaseDecision
 from .chatllm import BaseChatLLM
 from .embedding import BaseEmbedding
 from .graph import BaseGraph
@@ -35,6 +34,32 @@ except ImportError:
             )
             raise ImportError(msg)
 
+
+try:
+    from .decision import BaseDecision
+except ImportError:
+    # BaseDecision requires typesafe-sdk module which may not be installed
+
+    class BaseDecision:  # type: ignore[no-redef]
+        """
+        Placeholder for BaseDecision when typesafe-sdk is not installed.
+
+        This class raises an ImportError with installation instructions
+        when instantiated without the required 'decision' extra dependency.
+
+        Raises:
+            ImportError: Always raised with installation instructions.
+        """
+
+        def __init__(self, *args, **kwargs):  # noqa: ARG002
+            """Raise ImportError with installation instructions."""
+            msg = (
+                "BaseDecision requires the 'decision' extra. "
+                "Install it with: pip install 'dhti-elixir-base[decision]'"
+            )
+            raise ImportError(msg)
+
+
 try:
     # Change here if project is renamed and does not equal the package name
     dist_name = __name__
@@ -48,6 +73,7 @@ __all__ = [
     "BaseAgent",
     "BaseChain",
     "BaseChatLLM",
+    "BaseDecision",
     "BaseDhtiModel",
     "BaseEmbedding",
     "BaseGraph",
