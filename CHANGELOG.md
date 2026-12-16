@@ -2,10 +2,13 @@
 
 ## [Unreleased](https://github.com/dermatologist/dhti-elixir-base/tree/HEAD)
 
-[Full Changelog](https://github.com/dermatologist/dhti-elixir-base/compare/v1.6.0...HEAD)
+[Full Changelog](https://github.com/dermatologist/dhti-elixir-base/compare/v1.6.1...HEAD)
 
 **Merged pull requests:**
 
+- Feature/decision 1 [\#118](https://github.com/dermatologist/dhti-elixir-base/pull/118) ([dermatologist](https://github.com/dermatologist))
+- fix: Resolve asyncio.run\(\) event loop conflict in BaseAgent [\#117](https://github.com/dermatologist/dhti-elixir-base/pull/117) ([dermatologist](https://github.com/dermatologist))
+- \[GitHub Dependents Info\] Updated markdown file [\#116](https://github.com/dermatologist/dhti-elixir-base/pull/116) ([github-actions[bot]](https://github.com/apps/github-actions))
 - Enhance BaseChatLLM with tool handling and payload preparation improv… [\#115](https://github.com/dermatologist/dhti-elixir-base/pull/115) ([dermatologist](https://github.com/dermatologist))
 - Migrate MCP integration from `langchain-mcp-adapters` to `langchain[mcp]` and align with MCP v2 APIs [\#112](https://github.com/dermatologist/dhti-elixir-base/pull/112) ([Copilot](https://github.com/apps/copilot-swe-agent))
 - \[GitHub Dependents Info\] Updated markdown file [\#107](https://github.com/dermatologist/dhti-elixir-base/pull/107) ([github-actions[bot]](https://github.com/apps/github-actions))
@@ -41,6 +44,10 @@
 - Feature/cds hooks 1 [\#41](https://github.com/dermatologist/dhti-elixir-base/pull/41) ([dermatologist](https://github.com/dermatologist))
 - Feature/uv build 1 [\#40](https://github.com/dermatologist/dhti-elixir-base/pull/40) ([dermatologist](https://github.com/dermatologist))
 - Feature/mcp 1 [\#39](https://github.com/dermatologist/dhti-elixir-base/pull/39) ([dermatologist](https://github.com/dermatologist))
+
+## [v1.6.1](https://github.com/dermatologist/dhti-elixir-base/tree/v1.6.1) (2026-10-21)
+
+[Full Changelog](https://github.com/dermatologist/dhti-elixir-base/compare/v1.6.0...v1.6.1)
 
 ## [v1.6.0](https://github.com/dermatologist/dhti-elixir-base/tree/v1.6.0) (2026-10-21)
 
