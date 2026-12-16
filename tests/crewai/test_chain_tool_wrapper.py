@@ -1,7 +1,14 @@
 """Tests for CrewAI Chain Tool Wrapper."""
+
 from unittest.mock import MagicMock, patch
 
 import pytest
+
+# Skip all tests in this module if crewai is not installed
+try:
+    import crewai  # noqa: F401
+except ImportError:
+    pytestmark = pytest.mark.skip(reason="crewai is not installed")
 
 
 @pytest.fixture

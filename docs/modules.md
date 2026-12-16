@@ -1,7 +1,8 @@
-
 ::: agent
 
 ::: chain
+
+[Decision Module](decision.md)
 
 ::: graph
 
