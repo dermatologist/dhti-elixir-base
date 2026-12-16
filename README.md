@@ -13,7 +13,7 @@
 
 Base library for creating new [DHTI](https://github.com/dermatologist/dhti) Elixirs.
 
-[What is DHTI?](https://github.com/dermatologist/dhti) DHTI (Digital Health Tooling Interface) provides building blocks for interoperable, healthcare-focused AI tooling. This repository is the minimal foundation you extend to build your own "Elixir"—a reusable, testable component (chain/agent/server) that plugs into the wider DHTI ecosystem.
+[What is DHTI?](https://github.com/dermatologist/dhti) DHTI provides building blocks for interoperable, healthcare-focused AI tooling. This repository is the minimal foundation you extend to build your own "Elixir"—a reusable, testable component (chain/agent/server) that plugs into the wider DHTI ecosystem.
 
 Status: WIP, but stable enough to scaffold new Elixirs and iterate quickly.
 
@@ -95,7 +95,6 @@ pip install dhti-elixir-base[crewai]
 
 See the [CrewAI documentation](https://dermatologist.github.io/dhti-elixir-base/crewai/) for detailed usage examples.
 
-[![Documentation](https://badgen.net/badge/icon/documentation?icon=libraries&label)](https://dermatologist.github.io/dhti-elixir-base/)
 
 ## Project layout
 
