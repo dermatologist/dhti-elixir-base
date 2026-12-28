@@ -65,7 +65,7 @@ name = "Bell Eapen"
 
 [project.optional-dependencies]
 crewai = ["crewai>=0.86.0", "crewai-tools>=0.18.0"]
-parlant = ["parlant>=3.0.0,<4.0.0"]
+parlant = ["parlant>=3.0.0,<5.0.0"]
 decision = ["typesafe-sdk>=0.7.5"]
 
 [project.urls]
